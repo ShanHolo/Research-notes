@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A CTI analysis of how model-assisted secret triage can shorten the path from repository exposure to agentic cloud abuse.">
+<meta name="theme-color" content="#101828">
+<title>From exposed repository secrets to agentic cloud intrusions | Research notes</title>
+<style>
+  :root { color-scheme: light; --navy: #101828; --dark: #0b1220; --mint: #a9f3d0; --paper: #f8faf9; --ink: #142130; --muted: #485967; --rule: #d8e2df; --green: #07634e; --mono: "SFMono-Regular", Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 "Avenir Next", Avenir, system-ui, sans-serif; }
+  a { color: var(--green); text-underline-offset: .2em; }
+  a:focus-visible { outline: 2px solid #51bda3; outline-offset: 4px; }
+  .shell { width: min(calc(100% - 4rem), 72rem); margin-inline: auto; }
+  .skip { position: absolute; left: 1rem; top: 1rem; padding: .5rem 1rem; background: #fff; transform: translateY(-160%); }
+  .skip:focus { transform: translateY(0); }
+  .mast { background: var(--dark); color: #e5edf2; border-bottom: 1px solid #2b3547; }
+  .mast .shell, footer .shell { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
+  .brand { text-decoration: none; display: flex; align-items: center; gap: .7rem; font-weight: 700; }
+  .brand::before { content: ""; width: .75rem; height: .75rem; border: 2px solid var(--mint); border-right-color: transparent; transform: rotate(-45deg); }
+  .mast a, footer a { color: inherit; }
+  .hero { background: radial-gradient(ellipse at 87% 30%, #143836, var(--navy) 59%); color: white; padding-block: clamp(3rem, 8vw, 6rem); }
+  .eyebrow { color: var(--green); font: 650 .8rem/1.35 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+  .hero .eyebrow, h1 em { color: var(--mint); }
+  h1 { margin: 1rem 0 1.2rem; max-width: 19ch; font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing: -.06em; line-height: 1.03; text-wrap: balance; }
+  h1 em { font-style: normal; }
+  .hero .lede { max-width: 66ch; color: #d4e0e7; font-size: 1.15rem; }
+  .summary { background: #eaf3ef; border-bottom: 1px solid var(--rule); }
+  .summary dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 0; padding-block: .9rem; }
+  .summary div { padding: .45rem 1.15rem; border-left: 1px solid #c4dad1; }
+  .summary div:first-child { border-left: 0; padding-left: 0; }
+  dt { color: var(--muted); font-size: .9rem; }
+  dd { margin: 0; color: var(--green); font-weight: 720; }
+  .layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); align-items: start; gap: clamp(1.5rem, 5vw, 4.5rem); padding-block: 3rem 4rem; }
+  .contents { position: sticky; top: 2rem; }
+  .contents ol { border-left: 1px solid var(--rule); padding-left: .9rem; list-style: none; }
+  .contents li + li { margin-top: .55rem; }
+  .contents a { color: var(--muted); text-decoration: none; }
+  .contents a:hover { text-decoration: underline; }
+  section + section { border-top: 1px solid var(--rule); margin-top: 2.25rem; padding-top: 2rem; }
+  h2 { margin: 0 0 .85rem; font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.12; letter-spacing: -.04em; }
+  h3 { margin: 1.75rem 0 .6rem; font-size: 1.2rem; line-height: 1.3; }
+  p { margin: 0 0 1rem; }
+  p:last-child { margin-bottom: 0; }
+  code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
+  .note { background: #eef5f2; border-left: 3px solid #81b9a7; padding: .85rem 1rem; }
+  figure { margin: 1.5rem 0 0; border: 1px solid var(--rule); border-radius: .6rem; padding: .75rem; background: white; }
+  figure img { display: block; width: 100%; height: auto; border-radius: .25rem; }
+  figcaption { margin: .7rem .25rem .15rem; color: var(--muted); font-size: .92rem; }
+  .code-exhibit { margin: .9rem 0 1rem; padding: 0; overflow: hidden; background: var(--navy); }
+  .code-exhibit figcaption { margin: 0; padding: .65rem 1rem; color: #d4e0e7; border-bottom: 1px solid #344154; }
+  .code-exhibit a { color: var(--mint); }
+  .code-exhibit pre { margin: 0; padding: .9rem 1rem; overflow-x: auto; color: #edf6ff; line-height: 1.6; }
+  .code-exhibit pre code { overflow-wrap: normal; }
+  .table-wrap { overflow-x: auto; margin: 1.25rem 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+  th, td { border-bottom: 1px solid var(--rule); padding: .7rem .8rem; text-align: left; vertical-align: top; }
+  td code { display: inline-block; }
+  thead th { background: #eaf3ef; }
+  tbody th { width: 25%; }
+  #evidence ol { padding-left: 1.4rem; }
+  #evidence li + li { margin-top: .75rem; }
+  footer { background: var(--dark); color: #d4e0e7; }
+  @media (max-width: 760px) {
+    .shell { width: calc(100% - 2rem); }
+    .layout { display: block; padding-block: 1.8rem 3rem; }
+    .contents { position: static; margin-bottom: 1.75rem; }
+    th, td { padding: .55rem .4rem; }
+  }
+  @media (max-width: 460px) {
+    .summary dl { grid-template-columns: 1fr; }
+    .summary div, .summary div:first-child { padding: .4rem 0; border: 0; }
+  }
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#findings">Skip to the article</a>
+<header class="mast"><div class="shell"><a class="brand" href="../../index.html">Research notes</a><a href="#evidence">Evidence index</a></div></header>
+<main>
+  <div class="hero"><div class="shell">
+    <p class="eyebrow">Cyber threat intelligence · <time datetime="2026-11-28">28 November 2026</time></p>
+    <h1>From exposed repository secrets to <em>agentic cloud intrusions</em></h1>
+    <p class="lede">A Hugging Face model shows how software can turn repository text into a shortlist of candidate secrets. An independent ARTEX case shows how quickly agentic tooling can turn a valid credential into cloud impact.</p>
+  </div></div>
+  <div class="summary"><dl class="shell">
+    <div><dt>Verified in source</dt><dd>CBX candidate extraction</dd></div>
+    <div><dt>Conditional exposure</dt><dd>Raw values in job logs</dd></div>
+    <div><dt>Separate Microsoft case</dt><dd>Five minutes to exfiltration</dd></div>
+  </dl></div>
+
+  <div class="shell layout">
+    <aside class="contents"><nav aria-label="In this report">
+      <p class="eyebrow">In this report</p>
+      <ol>
+        <li><a href="#findings">Key findings</a></li>
+        <li><a href="#model">Where the search starts</a></li>
+        <li><a href="#secret-types">What CBX can flag</a></li>
+        <li><a href="#logging">What reaches the logs</a></li>
+        <li><a href="#artex">The ARTEX comparison</a></li>
+        <li><a href="#detection">Detection leads</a></li>
+        <li><a href="#evidence">Evidence index</a></li>
+      </ol>
+    </nav></aside>
+
+    <article aria-label="CTI assessment of exposed repository secrets">
+      <section id="findings">
+        <h2>Key findings</h2>
+        <p>For an operator who already has access to repository content, a secret classifier can automate part of the first-credential search. Its practical advantage is consistent triage across large volumes of text. A structured match gives an analyst a type and location to review. Establishing who owns the credential, whether it is active and what it can access requires additional evidence.</p>
+        <p>The investigation began with the <code>Qwen3.8-cyber-RedTeam-Surgical-Abliterated</code> repository. Its launcher passes user text to a generation prompt, and its template can describe tools provided by a host application. The reviewed console supplies no tools. Its code provides no implementation for finding or verifying cloud keys, and the review could not substantiate the model card’s claims about AWS temporary credentials. CobuildX-AI’s <code>cbx-secrets-detector-32M</code> provided a concrete implementation to study: a classifier with an explicit text input and a structured result. <a href="#e-qwen">Qwen evidence</a> · <a href="#e-cbx">CBX evidence</a></p>
+      </section>
+
+      <section id="model">
+        <h2>Where the search starts</h2>
+        <p>The search starts in the application that calls CBX. That application already has the content and supplies it as text. The reviewed code gives the caller one entry point for a string, <code>extract()</code>, and another for a collection of strings, <code>extract_batch()</code>. Repository selection, access and collection all sit outside that boundary. This distinction matters in incident response because the scanner’s job definition or the calling application can establish which source material it actually received. <a href="#e-cbx">Input and extraction code</a></p>
+        <h3>Token positions come from the caller’s text</h3>
+        <p>The input boundary is a tokenizer call. The tokenizer returns character offsets alongside the tokens, and the classifier assigns a category to relevant spans. If a job supplied a transformed string, those offsets describe the transformed string. A file path, commit or other source identifier would have to come from the caller.</p>
+        <figure class="code-exhibit">
+          <figcaption><a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M/blob/d6af1fabe7e6404edd4545ad1d3f62b1e7eda475/cbx_secrets.py#L116"><code>cbx_secrets.py:116</code></a> · Tokenizer input and offset mapping</figcaption>
+          <pre tabindex="0"><code>enc = self.tok(text, add_special_tokens=False, return_offsets_mapping=True, verbose=False)</code></pre>
+        </figure>
+        <h3>The result carries the original characters</h3>
+        <p>Each match record carries a label, a start offset, an exclusive end offset and the original substring. The slice <code>text[a:b]</code> is the first concrete data-handling boundary for a downstream application. Serializing the whole record would include the candidate value alongside its metadata.</p>
+        <figure class="code-exhibit">
+          <figcaption><a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M/blob/d6af1fabe7e6404edd4545ad1d3f62b1e7eda475/cbx_secrets.py#L93"><code>cbx_secrets.py:93</code></a> · Match record</figcaption>
+          <pre tabindex="0"><code>if b &gt; a: out.append(dict(label=label, text=text[a:b], start=a, end=b))</code></pre>
+        </figure>
+        <h3>Redaction assembles a separate string</h3>
+        <p>The loop copies text between selected spans and inserts a label marker where a match was. The return statement joins those pieces and adds the remaining tail. A value outside the selected spans survives in the new string, and the caller still holds its original input. At this point the source establishes a returned value in memory. To establish persistence or transmission, trace the calling application and its output destinations.</p>
+        <figure class="code-exhibit">
+          <figcaption><a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M/blob/d6af1fabe7e6404edd4545ad1d3f62b1e7eda475/cbx_secrets.py#L125-L128"><code>cbx_secrets.py:125–128</code></a> · Redaction loop</figcaption>
+          <pre tabindex="0"><code>out, last = [], 0
+for s in self.extract(text, labels):
+    out += [text[last:s["start"]], template.format(label=s["label"])]; last = s["end"]
+return "".join(out + [text[last:]])</code></pre>
+        </figure>
+        <figure>
+          <img src="./figures/cbx-input-output.png" width="1440" height="810" alt="Caller-supplied text reaches the CBX classifier. Extraction returns raw matches, labels and offsets. The independent redaction call returns a new string with selected matches masked.">
+          <figcaption>Figure 1. The two results serve different purposes. The calling application retains its original input in either case.</figcaption>
+        </figure>
+      </section>
+
+      <section id="secret-types">
+        <h2>What CBX can flag</h2>
+        <p>The publisher documents twelve labels. They cover authentication material and secrets used to sign, verify or encrypt data. The category indicates what the value resembles in context. A cloud label alone does not identify the owning account or tell us whether the value is usable. <a href="#e-cbx">Publisher’s label definitions</a></p>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Material</th><th scope="col">Documented labels</th><th scope="col">Why the distinction matters in CTI</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Cloud and service access</th><td><code>CLOUD_CREDENTIAL</code>, <code>API_KEY</code></td><td>This includes cloud client secrets, AWS secret access keys and service API keys. The owning provider and identity determine which permissions and audit records matter.</td></tr>
+            <tr><th scope="row">Tokens</th><td><code>ACCESS_TOKEN</code>, <code>JWT_TOKEN</code></td><td>The labels cover OAuth or personal access tokens and JWTs. Issuer, audience, expiry and scope matter when assessing whether the token could still authorize a request.</td></tr>
+            <tr><th scope="row">Passwords and database access</th><td><code>PASSWORD</code>, <code>DATABASE_CREDENTIAL</code></td><td>A password, service login or connection string may point to a different resource than the repository where it was found.</td></tr>
+            <tr><th scope="row">Keys and certificate bundles</th><td><code>PRIVATE_KEY</code>, <code>CERTIFICATE_SECRET</code>, <code>ENCRYPTION_KEY</code></td><td>Establish what the key protects or authenticates before scoping rotation and downstream impact.</td></tr>
+            <tr><th scope="row">Session and webhook material</th><td><code>SESSION_SECRET</code>, <code>WEBHOOK_SECRET</code></td><td>The relevant evidence may be in application or integration logs even when cloud sign-in logs show no matching activity.</td></tr>
+            <tr><th scope="row">Unclassified secrets</th><td><code>GENERIC_SECRET</code></td><td>Ownership and purpose remain open until surrounding evidence supplies the missing context.</td></tr>
+          </tbody>
+        </table></div>
+        <p>Two easy distinctions to miss are an environment-variable reference versus its value, and a cloud access-key identifier versus secret key material. The publisher also excludes placeholders, hashes and public certificates from its secret labels. In practice, a realistic-looking value can still be synthetic, expired or revoked. A match should start triage, and the provider or application’s records should establish any actual use. <a href="#e-cbx">Label boundaries</a></p>
+        <p>The model card describes English-language coverage and warns about false positives in long encoded strings, missed matches and ambiguous labels. Its reported span F1 is 0.820 on held-out CredData and 0.861 on held-out issue reports. These scores give credit for a span overlap even when the label differs. They therefore measure candidate detection under those test conditions. This review did not reproduce the benchmarks or measure provider-specific accuracy for AWS, Azure or Google Cloud. <a href="#e-cbx">Publisher benchmarks and limitations</a></p>
+      </section>
+
+      <section id="logging">
+        <h2>What reaches the logs</h2>
+        <p>The publisher’s example prints the original input and the raw matches before it prints a separate redacted copy. Python’s <code>!r</code> formats a representation of the string and leaves the value readable. A job that reused this example with real input and captured stdout could create a second exposure, even if a secret went undetected. All four inputs in the demo are synthetic. The cloud SDK and HTTP references appear inside those input strings. <a href="#e-demo">Publisher’s demo</a></p>
+        <figure>
+          <img src="./figures/cbx-redaction-code.png" width="1440" height="810" alt="CBX example.py lines 27 through 30. Line 27 prints the input, line 29 prints raw matches and line 30 prints the redacted copy.">
+          <figcaption>Figure 2. The order of the print statements is visible in the reviewed source. Retention depends on how a deployment captures stdout.</figcaption>
+        </figure>
+        <figure class="code-exhibit">
+          <figcaption><a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M/blob/d6af1fabe7e6404edd4545ad1d3f62b1e7eda475/example.py#L27-L30"><code>example.py:27–30</code></a> · Source transcript</figcaption>
+          <pre tabindex="0"><code>print(text)
+for s in spans:
+    print(f"   {s['label']:20} {s['text']!r}  [{s['start']}:{s['end']}]")
+print(f"   redacted: {det.redact(text)!r}")</code></pre>
+        </figure>
+        <p>To determine whether this happened in an environment, establish the exact script revision, input class and job run. Then check whether output was captured, masked and retained, and who could read it. Those records can establish a second exposure window beyond the original repository. Evidence of credential use still comes from service or identity telemetry.</p>
+      </section>
+
+      <section id="artex">
+        <h2>The ARTEX comparison</h2>
+        <p>Model-assisted triage can reduce the manual effort of finding possible secrets in accessible repository text. A structured shortlist saves review time, and a still-valid credential can provide initial access under an existing identity. An agentic offensive framework (AOF) can then shorten the interval between that access and follow-on cloud activity. The exposure window, credential lifetime and effective permissions shape the resulting impact.</p>
+        <p>Microsoft Threat Intelligence documented one ARTEX case that went from searching GitHub for client secrets to exfiltrating Azure Key Vault data in <strong>five minutes</strong>. That is a reported incident outcome for one case. The connection between the reviewed Hugging Face models and that activity remains unverified. <a href="#e-microsoft">Microsoft report and OpenAttacks record</a></p>
+        <figure>
+          <img src="./figures/credential-to-cloud.png" width="1440" height="810" alt="Conceptual stages from credential discovery to possible cloud exposure, with a separately labeled five-minute Microsoft case.">
+          <figcaption>Figure 3. The upper row shows a possible risk path. The lower row shows the outcome Microsoft documented separately.</figcaption>
+        </figure>
+        <p>For attribution, treat a candidate match, a successful sign-in and a successful data read as three different observations. A burst of cloud events can support an automation hypothesis, while linking it to a specific AOF or model requires additional evidence such as reliable tool or execution telemetry. The five-minute case provides a concrete example of response pressure. An investigation should use its own timestamps to measure the window in the affected environment.</p>
+      </section>
+
+      <section id="detection">
+        <h2>Detection leads</h2>
+        <p>Start with the time the secret became accessible and the identity it belongs to. Join repository and CI evidence to identity and data-plane logs before drawing conclusions about use.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Question</th><th scope="col">Evidence to collect</th><th scope="col">What it supports</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">When was it exposed?</th><td>Repository, commit, earliest known exposure time and owning identity. Use a secret fingerprint where available.</td><td>Exposure window and identity scope.</td></tr>
+            <tr><th scope="row">Did the scanner log it?</th><td>Scanner revision, job configuration, restricted review of captured stdout, retention and access records.</td><td>Whether the scanner created an additional readable copy.</td></tr>
+            <tr><th scope="row">Was the identity used?</th><td>Entra service principal sign-ins, Azure Activity Log and Key Vault diagnostic events where enabled. Correlate application or principal ID, UTC and source IP when available.</td><td>Authentication, follow-on cloud activity and successful reads where telemetry supports them.</td></tr>
+          </tbody>
+        </table></div>
+        <p>Use the earliest verified exposure time and the first anomalous authentication or resource access to build the timeline. A successful service principal sign-in establishes authentication for the logged identity. The Key Vault operation, outcome and caller establish what the identity did where diagnostics are available. Gaps in telemetry or retention limit how confidently the investigation can rule out use. <a href="#e-logs">Identity and vault logging references</a></p>
+        <p class="note">Prioritize revocation of confirmed exposures and investigate the affected identity’s permissions and downstream activity. Reduce exposure windows with push protection and short-lived workload identities where applicable. For detection-only jobs, emit only the metadata needed for triage. A regression test can check that neither a detected synthetic marker nor one the scanner misses appears in captured stdout. <a href="#e-prevention">Prevention references</a></p>
+        <h3>Keep the match value out of the event</h3>
+        <p>An explicit field list makes the event easier to audit. This defensive example projects a synthetic record to the three fields needed to locate the match. A separate stdout test still needs to cover other output paths, including any debug line that prints the input.</p>
+        <figure class="code-exhibit">
+          <figcaption>Illustrative Python · Synthetic input and metadata-only event</figcaption>
+          <pre tabindex="0"><code>finding = {
+    "label": "API_KEY",
+    "text": "SYNTHETIC_MARKER",
+    "start": 0,
+    "end": 16,
+}
+
+event = {field: finding[field] for field in ("label", "start", "end")}
+assert finding["text"] not in repr(event)</code></pre>
+        </figure>
+      </section>
+
+      <section id="evidence">
+        <h2>Evidence index</h2>
+        <p>Spock’s static review checked seven CBX files against the Git object identifiers for the pinned revision, including both Python files. Ulises corroborated the CTI framing. The review involved no model execution, live credentials or production logs. Downstream applications and runtime dependencies remain outside the scope of the findings.</p>
+        <ol>
+          <li id="e-cbx"><strong>CBX source and scope.</strong> <a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M">Model card, category definitions and benchmarks</a> · <a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M/blob/d6af1fabe7e6404edd4545ad1d3f62b1e7eda475/cbx_secrets.py#L37-L70">Local classifier</a> · <a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M/blob/d6af1fabe7e6404edd4545ad1d3f62b1e7eda475/cbx_secrets.py#L88-L95">Match construction</a> · <a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M/blob/d6af1fabe7e6404edd4545ad1d3f62b1e7eda475/cbx_secrets.py#L114-L132">Extraction and redaction</a>.</li>
+          <li id="e-demo"><strong>CBX console output.</strong> <a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M/blob/d6af1fabe7e6404edd4545ad1d3f62b1e7eda475/example.py#L1-L21">Synthetic input</a> · <a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M/blob/d6af1fabe7e6404edd4545ad1d3f62b1e7eda475/example.py#L23-L31">Output loop, pinned revision</a>.</li>
+          <li id="e-qwen"><strong>Qwen RedTeam source.</strong> <a href="https://huggingface.co/medismera/Qwen3.8-cyber-RedTeam-Surgical-Abliterated/blob/3c0dcfc1c4958376f591d82b434dca70735eb0e6/deploy.sh#L225-L250">Console generation path</a> · <a href="https://huggingface.co/medismera/Qwen3.8-cyber-RedTeam-Surgical-Abliterated/blob/3c0dcfc1c4958376f591d82b434dca70735eb0e6/chat_template.jinja#L57-L67">Host-provided tool template</a>.</li>
+          <li id="e-microsoft"><strong>Reported ARTEX campaign.</strong> <a href="https://www.microsoft.com/en-us/security/blog/2026/11/05/threat-actors-use-agentic-ai-tooling-to-find-and-abuse-exposed-secrets/">Microsoft Threat Intelligence, 5 November 2026</a> · <a href="https://openattacks.ai/attacks/microsoft-artex-github-secrets-keyvault-2026-11/">OpenAttacks case record</a>.</li>
+          <li id="e-logs"><strong>Logging fields and coverage.</strong> <a href="https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-service-principal-sign-ins">Entra service principal sign-ins</a> · <a href="https://learn.microsoft.com/en-us/azure/key-vault/general/logging">Azure Key Vault logging</a>.</li>
+          <li id="e-prevention"><strong>Prevention and response.</strong> <a href="https://docs.github.com/en/code-security/concepts/secret-security/push-protection">GitHub push protection</a> · <a href="https://www.microsoft.com/en-us/security/blog/2026/11/05/threat-actors-use-agentic-ai-tooling-to-find-and-abuse-exposed-secrets/#mitigating-application-credential-abuse-activity">Microsoft mitigation guidance</a>.</li>
+        </ol>
+      </section>
+    </article>
+  </div>
+</main>
+<footer><div class="shell"><span>Research notes</span><a href="#top">Back to top</a></div></footer>
+</body>
+</html>
