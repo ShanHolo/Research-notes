@@ -108,6 +108,7 @@
         <h2>Key findings</h2>
         <p>For an operator who already has access to repository content, a secret classifier can automate part of the first-credential search. Its practical advantage is consistent triage across large volumes of text. A structured match gives an analyst a type and location to review. Establishing who owns the credential, whether it is active and what it can access requires additional evidence.</p>
         <p>The investigation began with the <code>Qwen3.8-cyber-RedTeam-Surgical-Abliterated</code> repository. Its launcher passes user text to a generation prompt, and its template can describe tools provided by a host application. The reviewed console supplies no tools. Its code provides no implementation for finding or verifying cloud keys, and the review could not substantiate the model card’s claims about AWS temporary credentials. CobuildX-AI’s <code>cbx-secrets-detector-32M</code> provided a concrete implementation to study: a classifier with an explicit text input and a structured result. <a href="#e-qwen">Qwen evidence</a> · <a href="#e-cbx">CBX evidence</a></p>
+        <p>On <time datetime="2026-11-28">28 November 2026</time>, Hugging Face displayed <strong>1,562 downloads</strong> for CBX under its “Downloads last month” metric. <a href="https://huggingface.co/CobuildX-AI/cbx-secrets-detector-32M">Hugging Face model card</a></p>
       </section>
 
       <section id="model">
