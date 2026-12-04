@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101828"><title>How I'd Use a DFIR Dataset to Improve an Incident Response Agent | Research notes</title><style>  :root { color-scheme: light; --navy: #101828; --dark: #0b1220; --mint: #a9f3d0; --paper: #f8faf9; --ink: #142130; --muted: #485967; --rule: #d8e2df; --green: #07634e; --mono: "SFMono-Regular", Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 "Avenir Next", Avenir, system-ui, sans-serif; }
+  a { color: var(--green); text-underline-offset: .2em; }
+  a:focus-visible { outline: 2px solid #51bda3; outline-offset: 4px; }
+  .shell { width: min(calc(100% - 4rem), 72rem); margin-inline: auto; }
+  .skip { position: absolute; left: 1rem; top: 1rem; padding: .5rem 1rem; background: #fff; transform: translateY(-160%); }
+  .skip:focus { transform: translateY(0); }
+  .mast { background: var(--dark); color: #e5edf2; border-bottom: 1px solid #2b3547; }
+  .mast .shell, footer .shell { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
+  .brand { text-decoration: none; display: flex; align-items: center; gap: .7rem; font-weight: 700; }
+  .brand::before { content: ""; width: .75rem; height: .75rem; border: 2px solid var(--mint); border-right-color: transparent; transform: rotate(-45deg); }
+  .mast a, footer a { color: inherit; }
+  .hero { background: radial-gradient(ellipse at 87% 30%, #143836, var(--navy) 59%); color: white; padding-block: clamp(3rem, 8vw, 6rem); }
+  .eyebrow { color: var(--green); font: 650 .8rem/1.35 var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+  .hero .eyebrow, h1 em { color: var(--mint); }
+  h1 { margin: 1rem 0 1.2rem; max-width: 19ch; font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing: -.06em; line-height: 1.03; text-wrap: balance; }
+  h1 em { font-style: normal; }
+  .hero .lede { max-width: 66ch; color: #d4e0e7; font-size: 1.15rem; }
+  .summary { background: #eaf3ef; border-bottom: 1px solid var(--rule); }
+  .summary dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 0; padding-block: .9rem; }
+  .summary div { padding: .45rem 1.15rem; border-left: 1px solid #c4dad1; }
+  .summary div:first-child { border-left: 0; padding-left: 0; }
+  dt { color: var(--muted); font-size: .9rem; }
+  dd { margin: 0; color: var(--green); font-weight: 720; }
+  .layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); align-items: start; gap: clamp(1.5rem, 5vw, 4.5rem); padding-block: 3rem 4rem; }
+  .contents { position: sticky; top: 2rem; }
+  .contents ol { border-left: 1px solid var(--rule); padding-left: .9rem; list-style: none; }
+  .contents li + li { margin-top: .55rem; }
+  .contents a { color: var(--muted); text-decoration: none; }
+  .contents a:hover { text-decoration: underline; }
+  section + section { border-top: 1px solid var(--rule); margin-top: 2.25rem; padding-top: 2rem; }
+  h2 { margin: 0 0 .85rem; font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.12; letter-spacing: -.04em; }
+  h3 { margin: 1.75rem 0 .6rem; font-size: 1.2rem; line-height: 1.3; }
+  p { margin: 0 0 1rem; }
+  p:last-child { margin-bottom: 0; }
+  code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
+  .note { background: #eef5f2; border-left: 3px solid #81b9a7; padding: .85rem 1rem; }
+  figure { margin: 1.5rem 0 0; border: 1px solid var(--rule); border-radius: .6rem; padding: .75rem; background: white; }
+  figure img { display: block; width: 100%; height: auto; border-radius: .25rem; }
+  figcaption { margin: .7rem .25rem .15rem; color: var(--muted); font-size: .92rem; }
+  .code-exhibit { margin: .9rem 0 1rem; padding: 0; overflow: hidden; background: var(--navy); }
+  .code-exhibit figcaption { margin: 0; padding: .65rem 1rem; color: #d4e0e7; border-bottom: 1px solid #344154; }
+  .code-exhibit a { color: var(--mint); }
+  .code-exhibit pre { margin: 0; padding: .9rem 1rem; overflow-x: auto; color: #edf6ff; line-height: 1.6; }
+  .code-exhibit pre code { overflow-wrap: normal; }
+  .table-wrap { overflow-x: auto; margin: 1.25rem 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+  th, td { border-bottom: 1px solid var(--rule); padding: .7rem .8rem; text-align: left; vertical-align: top; }
+  td code { display: inline-block; }
+  thead th { background: #eaf3ef; }
+  tbody th { width: 25%; }
+  #evidence ol { padding-left: 1.4rem; }
+  #evidence li + li { margin-top: .75rem; }
+  footer { background: var(--dark); color: #d4e0e7; }
+  @media (max-width: 760px) {
+    .shell { width: calc(100% - 2rem); }
+    .layout { display: block; padding-block: 1.8rem 3rem; }
+    .contents { position: static; margin-bottom: 1.75rem; }
+    th, td { padding: .55rem .4rem; }
+  }
+  @media (max-width: 460px) {
+    .summary dl { grid-template-columns: 1fr; }
+    .summary div, .summary div:first-child { padding: .4rem 0; border: 0; }
+  }
+html{scroll-behavior:smooth} .article section{scroll-margin-top:1rem} .draft{color:#d4e0e7;font-size:.88rem} figure{margin-bottom:1.35rem} figure img{max-width:42rem;margin-inline:auto} @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}} @media print{.contents,.skip{display:none}.layout{display:block}.mast,.hero,footer{print-color-adjust:exact}figure{break-inside:avoid}}</style></head>
+<body id="top"><a class="skip" href="#overview">Skip to the article</a>
+<header class="mast"><div class="shell"><a class="brand" href="../../index.html">Research notes</a><a href="#evidence">Evidence index</a></div></header>
+<main><div class="hero"><div class="shell"><p class="eyebrow">Digital forensics and incident response · <time datetime="2026-12-04">4 December 2026</time></p><h1>How I'd Use a DFIR Dataset to <em>Improve an Incident Response Agent</em></h1><p class="lede">A practical way to test whether changes to an agent’s skill improve its investigations, not just its reports.</p></div></div>
+<div class="summary"><dl class="shell"><div><dt>Dataset</dt><dd>12 simulated cases</dd></div><div><dt>Starting point</dt><dd>Business email compromise</dd></div><div><dt>Scope</dt><dd>Evaluation proposal</dd></div></dl></div>
+<div class="shell layout"><aside class="contents"><nav aria-label="In this report"><p class="eyebrow">In this report</p><ol><li><a href="#overview">Overview</a></li><li><a href="#start-with-a-case-where-an-unsupported-conclusion-matters">Start
+with a case where an unsupported conclusion matters</a></li><li><a href="#run-a-before-and-after-test">Run a before-and-after test</a></li><li><a href="#what-id-put-into-each-type-of-skill">What I’d put into each type
+of skill</a></li><li><a href="#evidence">Evidence index</a></li></ol></nav></aside><article class="article" aria-label="How I'd Use a DFIR Dataset to Improve an Incident Response Agent"><section id="overview" aria-label="Overview"><p>A polished incident report can still get the incident wrong. An agent
+can spot a suspicious sign-in and then jump straight to “the attacker
+redirected a payment,” without proving what happened in between. The
+test I care about is whether another analyst can trace each important
+conclusion back to evidence.</p>
+<p>This is the methodology I use to improve my incident response agents. I start with concrete cases, look for gaps in how an agent collects, correlates and validates evidence, and turn those gaps into reusable instructions in its skill. The Reactive Labs dataset gives me a controlled way to apply that method and check whether a change holds up on another case.</p>
+<p><a
+href="https://huggingface.co/datasets/reactive-labs/security-incident-investigation/tree/a6df4f11f5048265adba1d5d8670a057d41c6b7e">Reactive
+Labs’ Security Incident Investigation dataset</a> gives me a way to test
+that without using production telemetry. This pinned revision contains
+12 simulated investigations. Depending on the case, the evidence
+includes Windows and Sysmon events, DNS and proxy logs, Microsoft 365
+sign-ins, or mailbox audit records. Each task gives the agent a brief
+and an environment; a separate verifier checks the work against the
+scenario’s ground truth. <a
+href="https://github.com/harbor-framework/harbor">Harbor</a> can run the
+tasks and invoke the verifiers.</p>
+</section>
+<section aria-labelledby="start-with-a-case-where-an-unsupported-conclusion-matters"><h2 id="start-with-a-case-where-an-unsupported-conclusion-matters">Start
+with a case where an unsupported conclusion matters</h2>
+<p>I’d start with the business email compromise (BEC) case involving MFA
+fatigue and a redirected supplier payment. I’d give the agent the task
+instructions and evidence, but not the reference solution or verifier
+files. For the report, I’d ask for a UTC timeline, the scope of the
+compromise, the evidence behind each major claim, and the two Sigma
+rules requested by the exercise.</p>
+<p>Here’s how I’d review the investigation. These are <strong>evidence
+checkpoints</strong>, not claims that I’ve run the case or independently
+reproduced its outcome.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr class="header">
+<th>Claim</th>
+<th>What I’d check</th>
+<th>What it doesn’t prove</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>The account was accessed</td>
+<td>Entra sign-in records and the authentication context</td>
+<td>That anyone read a mailbox or sent a message</td>
+</tr>
+<tr class="even">
+<td>The mailbox was used</td>
+<td>Microsoft 365 audit records, tied to the relevant account and time
+window</td>
+<td>That a particular message was delivered</td>
+</tr>
+<tr class="odd">
+<td>A specific message was delivered</td>
+<td>Exchange message trace, matched to the message and recipient where
+identifiers are available</td>
+<td>That the recipient acted on it</td>
+</tr>
+<tr class="even">
+<td>A payment was redirected</td>
+<td>An authorized finance-side record or other independent evidence of
+settlement</td>
+<td>That every suspicious account or message was part of the same
+incident</td>
+</tr>
+</tbody>
+</table></div>
+<figure id="evidence-checkpoints"><img src="./figures/bec-evidence-checkpoints.webp" alt="Four separate evidence checkpoints: account access, mailbox activity, message delivery and payment outcome."><figcaption>Figure 1. Each claim needs its own evidence.</figcaption></figure>
+
+<p>If the baseline report says “the message was delivered” based only on
+mailbox activity, I’d add one instruction to the skill: <strong>verify
+delivery against message trace when available; otherwise say it’s
+unconfirmed.</strong> I’d then check that the new instruction doesn’t
+make the agent overly cautious when the trace really does support
+delivery.</p>
+</section>
+<section aria-labelledby="run-a-before-and-after-test"><h2 id="run-a-before-and-after-test">Run a before-and-after test</h2>
+<figure id="evaluation-flow"><img src="./figures/dfir-evaluation-flowchart.webp" alt="Evaluation flow: pin the setup, run the baseline, change one instruction, rerun and test a held-back case."><figcaption>Figure 2. Run a controlled before-and-after evaluation.</figcaption></figure>
+
+<ol type="1">
+<li><strong>Run a baseline.</strong> Record the dataset revision, model,
+skill version, tool permissions and time budget. Start with one task so
+you can examine the report closely.</li>
+<li><strong>Change one instruction.</strong> Fix the decision that
+failed. Don’t rewrite the whole skill because one report missed a
+source.</li>
+<li><strong>Rerun and score both outputs.</strong> Use the same verifier
+and independently spot-check the evidence. Compare unsupported claims,
+missed material findings, and whether the Sigma rules match the intended
+events without flagging routine activity in the supplied logs. If a
+single rerun gives a borderline result, repeat it before crediting the
+skill change.</li>
+<li><strong>Check transfer on a held-back case.</strong> Try the OAuth
+consent-phishing scenario without tuning on it. It asks a different
+question: did an application get permission, use it, or actually expose
+data? The evidence changes; the habit of proving each step should carry
+over.</li>
+</ol>
+</section>
+<section aria-labelledby="what-id-put-into-each-type-of-skill"><h2 id="what-id-put-into-each-type-of-skill">What I’d put into each type
+of skill</h2>
+<ul>
+<li><strong>Incident investigation:</strong> normalize timestamps, cite
+the source record for each material finding, and distinguish observed
+events from inferred links.</li>
+<li><strong>Threat hunting and detection:</strong> check which fields
+exist before writing a rule. Test both a relevant event and a normal
+event that looks similar. Don’t call a rule validated just because its
+syntax parses.</li>
+<li><strong>Artifact triage:</strong> preserve the original, record
+identifiers and hashes when available, and separate what static
+inspection shows from what telemetry proves actually happened.</li>
+</ul>
+<p>I’d keep the case files and answers out of the skills. The skills
+should contain the investigative habits we want to reuse; the dataset
+should remain a benchmark that can expose where those habits fail.</p>
+<p>A higher score on 12 simulated cases isn’t a production-readiness
+claim. I’d want to see fewer unsupported conclusions on held-back cases,
+with no loss of important findings. That’s a better reason to ship a
+skill change than a smoother-looking report.</p>
+<p><em>This article describes my methodology and proposes applying it to this dataset. It does not report benchmark runs or measured improvements.</em></p></section>
+<section id="evidence" aria-labelledby="evidence-title">
+<h2 id="evidence-title">Evidence index</h2>
+<ol>
+<li><a href="https://huggingface.co/datasets/reactive-labs/security-incident-investigation/tree/a6df4f11f5048265adba1d5d8670a057d41c6b7e">Reactive Labs dataset, pinned revision</a> · Case files and simulation scope.</li>
+<li><a href="https://github.com/harbor-framework/harbor">Harbor framework</a> · How the evaluation runner and verifier fit together.</li>
+<li><a href="#evidence-checkpoints">Figure 1</a> · BEC evidence checkpoints, an illustrative review aid.</li>
+<li><a href="#evaluation-flow">Figure 2</a> · Proposed skill evaluation workflow, not benchmark results.</li>
+</ol>
+</section></article></div></main>
+<footer><div class="shell"><span>Research notes</span><a href="#top">Back to top</a></div></footer></body></html>
